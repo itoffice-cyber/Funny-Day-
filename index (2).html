@@ -1,0 +1,345 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fun Lottery Game 🎲</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #ffecd2, #fcb69f);
+      margin: 0;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    h1 { color: #333; }
+    .container {
+      max-width: 650px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      display: none; /* hidden until password correct */
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    button {
+      cursor: pointer;
+      background: #ff7e5f;
+      color: white;
+      border: none;
+    }
+    button:hover { background: #eb6841; }
+    ul { list-style: none; padding: 0; }
+    li {
+      margin: 8px 0;
+      padding: 8px;
+      background: #f4f4f4;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .leave-btn {
+      background: #ff4b5c;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+    }
+    .leave-btn:hover { background: #d9363e; }
+    .winner-highlight {
+      color: #d35400;
+      font-weight: bold;
+      animation: pulse 1.2s ease forwards;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.3); color: #27ae60; }
+      100% { transform: scale(1); }
+    }
+    /* login box */
+    .login-container {
+      max-width: 400px;
+      margin: 100px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .error { color: red; font-size: 0.9rem; }
+    .note { font-size: 0.85rem; color: #555; margin-top: 10px; }
+
+    /* falling coins */
+    .coin {
+      position: fixed;
+      top: -50px;
+      font-size: 2rem;
+      animation: fall 4s linear forwards;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 🔑 LOGIN SCREEN -->
+  <div id="login" class="login-container">
+    <h2>🔐 Enter Password</h2>
+    <input type="password" id="passwordInput" placeholder="Password" />
+    <br>
+    <button onclick="checkPassword()">Login</button>
+    <p id="errorMsg" class="error"></p>
+    <p class="note" id="loginNote">Contact your administrator if you cannot log in.</p>
+  </div>
+
+  <!-- 🎲 GAME -->
+  <div id="game" class="container">
+    <h1>🎲 Fun Lottery Game 🎲</h1>
+
+    <button onclick="enableVoice()">🔊 Enable Voice</button>
+    <button onclick="testVoice()">🔊 Test Voice</button>
+    <button onclick="changePassword()">✏️ Change Password</button>
+    <button onclick="logout()">🚪 Logout</button>
+    <button onclick="clearSavedData()">🗑️ Clear Saved Data</button>
+    <br><br>
+
+    <input type="text" id="playerName" placeholder="Enter your name" />
+    <button onclick="joinGame()">Join Game</button>
+
+    <h2>Players</h2>
+    <ul id="playersList"><li>None</li></ul>
+
+    <h2>Winners</h2>
+    <ul id="winnersList"><li>None</li></ul>
+
+    <button id="btn1" onclick="pickWinner(1)">🥇 Pick 1st Winner</button>
+    <button id="btn2" onclick="pickWinner(2)" disabled>🥈 Pick 2nd Winner</button>
+    <button id="btn3" onclick="pickWinner(3)" disabled>🥉 Pick Last Winner</button>
+    <button onclick="restartGame()">🔄 Restart Game</button>
+  </div>
+
+  <script>
+    // 🔑 Password handling with localStorage
+    const defaultPassword = "1234";
+    let sitePassword = localStorage.getItem("sitePassword") || defaultPassword;
+
+    function checkPassword() {
+      const input = document.getElementById("passwordInput").value;
+      const errorMsg = document.getElementById("errorMsg");
+      if (input === sitePassword) {
+        document.getElementById("login").style.display = "none";
+        document.getElementById("game").style.display = "block";
+      } else {
+        if (sitePassword !== defaultPassword) {
+          errorMsg.textContent = "Password is changed. Please contact your administrator.";
+        } else {
+          errorMsg.textContent = "❌ Wrong password, try again.";
+        }
+      }
+    }
+
+    function logout() {
+      document.getElementById("game").style.display = "none";
+      document.getElementById("login").style.display = "block";
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("errorMsg").textContent = "";
+    }
+
+    function changePassword() {
+      let current = prompt("Enter current password:");
+      if (current !== sitePassword) {
+        alert("❌ Wrong current password!");
+        return;
+      }
+      let newPass = prompt("Enter new password:");
+      if (!newPass || newPass.trim().length < 3) {
+        alert("❌ Password must be at least 3 characters.");
+        return;
+      }
+      sitePassword = newPass.trim();
+      localStorage.setItem("sitePassword", sitePassword);
+      document.getElementById("loginNote").textContent = "✅ Password was recently changed. Contact admin for new one.";
+      alert("✅ Password successfully changed!");
+    }
+
+    function clearSavedData() {
+      localStorage.removeItem("sitePassword");
+      localStorage.removeItem("players");
+      localStorage.removeItem("winners");
+      localStorage.removeItem("round");
+      sitePassword = defaultPassword;
+      restartGame();
+      speak("Game has been reset.");
+    }
+
+    let players = JSON.parse(localStorage.getItem("players")) || [];
+    let winners = JSON.parse(localStorage.getItem("winners")) || [];
+    let round = parseInt(localStorage.getItem("round")) || 0;
+    let voiceEnabled = false;
+    let voices = [];
+
+    document.addEventListener("keypress", function(event) {
+      if (event.key === "Enter" && document.activeElement.id === "playerName") joinGame();
+      if (event.key === "Enter" && document.activeElement.id === "passwordInput") checkPassword();
+    });
+
+    function joinGame() {
+      let name = document.getElementById("playerName").value.trim();
+      if (!name) return alert("Please enter a name!");
+      if (players.includes(name)) return alert("Player already joined!");
+      players.push(name);
+      localStorage.setItem("players", JSON.stringify(players));
+      document.getElementById("playerName").value = "";
+      document.getElementById("playerName").focus();
+      updatePlayersList();
+      speak(name + " has joined the game.");
+    }
+
+    function leaveGame(name) {
+      players = players.filter(p => p !== name);
+      winners = winners.filter(w => w !== name);
+      localStorage.setItem("players", JSON.stringify(players));
+      localStorage.setItem("winners", JSON.stringify(winners));
+      updatePlayersList();
+      updateWinnersList();
+      speak(name + " has left the game.");
+    }
+
+    function updatePlayersList() {
+      let list = document.getElementById("playersList");
+      list.innerHTML = "";
+      if (players.length === 0) {
+        list.innerHTML = "<li>None</li>";
+        return;
+      }
+      players.forEach(p => {
+        let li = document.createElement("li");
+        li.textContent = p;
+        let btn = document.createElement("button");
+        btn.textContent = "Leave Game";
+        btn.className = "leave-btn";
+        btn.onclick = () => leaveGame(p);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+    }
+
+    function updateWinnersList() {
+      let list = document.getElementById("winnersList");
+      list.innerHTML = "";
+      if (winners.length === 0) {
+        list.innerHTML = "<li>None</li>";
+        return;
+      }
+      winners.forEach((w, i) => {
+        let title = i === 0 ? "🥇 1st Winner" : i === 1 ? "🥈 2nd Winner" : "🥉 Last Winner";
+        let li = document.createElement("li");
+        li.innerHTML = `${title}: <span class="winner-highlight">${w}</span>`;
+        list.appendChild(li);
+      });
+    }
+
+    // 🎉 pick winner with suspense + coins celebration
+    function pickWinner(r) {
+      if (players.length === 0) return alert("No players in the game!");
+      let available = players.filter(p => !winners.includes(p));
+      if (available.length === 0) return alert("No players left to win!");
+      let winner = available[Math.floor(Math.random() * available.length)];
+      winners.push(winner);
+      round = r;
+      localStorage.setItem("winners", JSON.stringify(winners));
+      localStorage.setItem("round", round);
+
+      if (r === 1) {
+        speak("Congratulations! The first winner is...");
+        setTimeout(() => { speak(winner); updateWinnersList(); showCoins(); }, 2000);
+        document.getElementById("btn1").disabled = true;
+        document.getElementById("btn2").disabled = players.length < 2;
+      } else if (r === 2) {
+        speak("Great! The second winner is...");
+        setTimeout(() => { speak(winner); updateWinnersList(); showCoins(); }, 2000);
+        document.getElementById("btn2").disabled = true;
+        document.getElementById("btn3").disabled = players.length < 3;
+      } else if (r === 3) {
+        speak("Finally! The last winner is...");
+        setTimeout(() => { speak(winner); updateWinnersList(); showCoins(); }, 2000);
+        document.getElementById("btn3").disabled = true;
+        setTimeout(() => speak("The game is over."), 4500);
+      }
+    }
+
+    function restartGame() {
+      players = [];
+      winners = [];
+      round = 0;
+      localStorage.removeItem("players");
+      localStorage.removeItem("winners");
+      localStorage.removeItem("round");
+      updatePlayersList();
+      updateWinnersList();
+      document.getElementById("btn1").disabled = false;
+      document.getElementById("btn2").disabled = true;
+      document.getElementById("btn3").disabled = true;
+    }
+
+    function enableVoice() { voiceEnabled = true; alert("Voice enabled!"); }
+    function testVoice() { if (voiceEnabled) speak("Voice test successful. Ready to announce winners!"); else alert("Please enable voice first."); }
+
+    function speak(text) {
+      if (!voiceEnabled) return;
+      let utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 0.8;
+      utterance.pitch = 1.4;
+      let femaleVoice = voices.find(v =>
+        v.name.toLowerCase().includes("female") ||
+        v.name.toLowerCase().includes("woman") ||
+        v.name.toLowerCase().includes("zira") ||
+        v.name.toLowerCase().includes("susan") ||
+        v.name.toLowerCase().includes("samantha")
+      );
+      if (femaleVoice) utterance.voice = femaleVoice;
+      else if (voices.length > 0) utterance.voice = voices[0];
+      speechSynthesis.speak(utterance);
+    }
+
+    // 🎉 Coins/birr/nehas celebration
+    function showCoins() {
+      const symbols = ["🪙","💰","💵","Br","⚖️"];
+      for (let i = 0; i < 25; i++) {
+        let coin = document.createElement("div");
+        coin.className = "coin";
+        coin.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        coin.style.left = Math.random() * 100 + "vw";
+        coin.style.fontSize = (20 + Math.random() * 20) + "px";
+        coin.style.animationDuration = (3 + Math.random() * 2) + "s";
+        document.body.appendChild(coin);
+        setTimeout(() => coin.remove(), 5000);
+      }
+    }
+
+    // load voices
+    window.speechSynthesis.onvoiceschanged = () => { voices = speechSynthesis.getVoices(); };
+
+    // restore state
+    updatePlayersList();
+    updateWinnersList();
+    if (round >= 1) document.getElementById("btn1").disabled = true;
+    if (round >= 2) document.getElementById("btn2").disabled = true;
+    if (round >= 3) document.getElementById("btn3").disabled = true;
+  </script>
+</body>
+</html>
